@@ -84,6 +84,22 @@ After starting, stopping, recentering, or an interruption, release all controls 
 
 If Enter VR does not appear on the headset, check that you opened the **Pages HTTPS address**, that loading finished, and that Meta Quest Browser can offer an immersive session. Ordinary browser play remains available without VR support. Hand tracking and non-Touch gamepad layouts are not supported by this prototype.
 
+## Docking guidance
+
+The capture checklist at the upper left is shared by desktop and VR. Amber means adjust; green means within the contact limit. The target diamond and small capture circle turn green when all five checks pass. Cyan square gates mark the station approach axis; they are visual guides without collision surfaces.
+
+| Check | Required at contact |
+|---|---|
+| Center | Nose within a 0.20 m radius of the port center |
+| Attitude | Pitch, yaw, and roll each within 1.00° of station alignment |
+| Closing | Toward the station at 0–0.100 m/s |
+| Lateral drift | Combined sideways/vertical speed at most 0.050 m/s |
+| Spin | Total angular speed at most 0.150°/s |
+
+The large metal ring is wider than the capture tolerance. Simply pointing the camera at the port does not center the spacecraft: use translation to move onto the approach axis, then null the attitude errors and rates. All five checks must pass at the moment the nose crosses the docking plane. Physical station/rim collisions still apply. An unsuccessful contact lists failed checks with their measured values and limits.
+
+Spacebar instantly sets linear and angular velocity to zero without moving the spacecraft or pausing the flight clock. It does not apply a short braking burn. The HUD confirms “VELOCITY ZEROED INSTANTLY · FLIGHT STILL ACTIVE.” Esc is the pause control.
+
 ## Scenarios and rendering
 
 - **Short:** randomized start at 20–45 m.
@@ -98,7 +114,7 @@ Desktop mode enables dynamic shadows. VR disables those shadows and uses an 85% 
 
 ## Verification and limitations
 
-96 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, and unchanged physics/contact logic.
+111 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, unchanged force integration, real station/collar capture and collision cases, and Spacebar stop behavior.
 
 The automated tests used Node with mocked DOM/WebXR objects. The published HTTPS site was also opened in a live desktop browser: the detailed ISS and photographic Earth rendered, flight responded to arrow input, and Spacebar zeroed the displayed motion. Physical Quest 2 readability, stereo rendering, controller tracking, frame rate, permissions, and comfort remain unverified. See `VERIFICATION.txt` for the check list.
 

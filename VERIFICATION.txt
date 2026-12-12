@@ -1,7 +1,7 @@
 ISS-DOCKING-SIM — ADAPTIVE BROWSER + VR
 
-96 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
-Live HTTPS desktop browser: ISS and photographic Earth rendered; arrow input and Spacebar cutoff responded.
+111 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
+Real NASA station mesh plus training-collar geometry used for successful capture and failed-contact regression cases.
 Physical headset, stereo, and Quest performance remain untested.
 
 PASS: left stick right
@@ -75,7 +75,7 @@ PASS: ISS batching preserves all rendered triangles
 PASS: ISS batching preserves measured station bounds
 PASS: ISS draw batches reduced by at least 80 percent
 PASS: ISS batches: 343 mesh parts → 40 material batches
-PASS: Docking rigid-body and collision engine unchanged
+PASS: Force and rigid-body integration unchanged
 PASS: Original earth asset bytes retained
 PASS: Original clouds asset bytes retained
 PASS: VR HUD draws numeric telemetry and blue rate labels
@@ -83,6 +83,21 @@ PASS: VR HUD texture marked for update
 PASS: VR briefing is rendered inside the 3D HUD
 PASS: Nested camera correctly shows a forward docking target
 PASS: Nested camera correctly identifies a port behind the spacecraft
+PASS: All docking guidance checks pass for centered stable approach
+PASS: Aligned approach captures using real ISS and collar triangles
+PASS: Inside visual ring but outside 20cm center tolerance fails specifically
+PASS: Excess closing speed reports failed speed check
+PASS: Misaligned roll reports failed attitude check
+PASS: Off-axis contact still collides with physical collar rim
+PASS: Guidance warns above lateral drift limit
+PASS: Guidance warns above total spin limit
+PASS: Moving away cannot pass closing check
+PASS: Center tolerance is radial rather than per-axis
+PASS: Space cutoff zeros velocities immediately without changing pose or flight state
+PASS: Flight clock advances after cutoff while vehicle remains still
+PASS: Guidance recommends translation toward center
+PASS: Guidance prioritizes attitude alignment before contact
+PASS: VR HUD includes the same capture checklist
 PASS: Insecure ordinary browser hides VR launch controls
 PASS: Unsupported browser hides VR entry completely
 PASS: Supported browser offers Enter VR

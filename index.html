@@ -52,6 +52,15 @@ body.xr-active .hud,body.xr-active #vr-launch{display:none!important}body.vr-pre
 .vr-offer{color:#8fd4f0!important;font-size:11px!important}
 #overlay{pointer-events:auto}
 @media(max-height:650px){body:not(.vr-available) .card{padding-top:16px}}
+
+#docking-guide{left:35px;top:92px;width:250px;padding:12px 14px;background:rgba(2,10,17,.86);border:1px solid #65859666;border-radius:5px;text-shadow:0 1px 4px #000}
+#docking-guide h2{font:11px Arial,sans-serif;letter-spacing:.12em;margin:0 0 10px;color:#ffbd70}
+.capture-row{font:9px/1.45 Arial,sans-serif;margin:7px 0}.capture-row b{display:block;color:#c7dce8;letter-spacing:.08em;font-weight:400}.capture-row span{font-variant-numeric:tabular-nums;color:#ffbd70}
+#capture-cue{font:10px/1.4 Arial,sans-serif;margin-top:10px;color:#c0dfee;border-top:1px solid #65859655;padding-top:9px}
+.guide-legend{font:9px/1.5 Arial,sans-serif;color:#9ab4c4;margin-top:8px}.contact-report{max-width:460px;margin:12px auto;text-align:left}.contact-report div{display:flex;justify-content:space-between;gap:12px;font:12px/1.7 Arial,sans-serif}.contact-report strong{color:#ffbd70}.contact-report span{color:#adc5d4}
+@media(max-width:1100px){#docking-guide{left:24px;top:85px;width:220px;padding:9px 11px}.capture-row{font-size:8px;margin:5px 0}#capture-cue{font-size:9px}}
+@media(max-height:650px){#docking-guide{top:75px;padding:8px 10px;width:225px}.capture-row{margin:4px 0;font-size:8px}.capture-row b{display:inline;margin-right:5px}#docking-guide h2{font-size:10px;margin-bottom:7px}#capture-cue{font-size:9px;margin-top:6px;padding-top:6px}.guide-legend{font-size:8px}}
+@media(max-width:750px){#docking-guide{left:10px;top:74px;width:180px;padding:7px 9px}.capture-row{font-size:7px;margin:4px 0}#docking-guide h2{font-size:8px}#capture-cue{font-size:8px}.guide-legend{font-size:7px}.contact-report div{font-size:10px}}
 </style></head><body>
 <!--
 Third-party software notice — Three.js and GLTFLoader
@@ -87,6 +96,16 @@ Earth and clouds retain the original TUMBLE image maps.
 <div id="phase" class="hud panel"><div id="status">LOADING</div><div class="eyebrow" id="met">MET 00:00 · FIRST PERSON</div><div id="world-name">EARTH</div></div>
 <div id="cutoff-control" class="hud"><button id="cutoff-button" type="button" title="Spacebar: instantly stop translation and rotation"><kbd>SPACE</kbd> STOP MOTION</button></div>
 <div id="message" class="hud" role="status" aria-live="polite">Loading embedded NASA model…</div>
+<aside id="docking-guide" class="hud" aria-label="Docking capture checks">
+<h2 id="capture-state">DOCKING CHECKS</h2>
+<div class="capture-row"><b>CENTER</b><span id="check-center">—</span></div>
+<div class="capture-row"><b>ATTITUDE · MAX AXIS</b><span id="check-attitude">—</span></div>
+<div class="capture-row"><b>CLOSING SPEED</b><span id="check-closing">—</span></div>
+<div class="capture-row"><b>LATERAL DRIFT</b><span id="check-drift">—</span></div>
+<div class="capture-row"><b>TOTAL SPIN</b><span id="check-spin">—</span></div>
+<div id="capture-cue">Make every check green before contact.</div>
+<div class="guide-legend">Cyan gates: approach axis.<br>Small circle: 20 cm capture area.<br>Amber: adjust. Green: within limits.</div>
+</aside>
 <div id="instrument" class="hud" aria-label="Docking flight instruments">
 <div class="readout" id="roll-box"><div class="caption">ROLL</div><b id="roll">0.00°</b><small id="wz">0.000°/s</small><div class="rate-gauge" aria-label="Roll angular velocity"><div class="rate-track"><span class="rate-fill" id="rate-roll-fill"></span><span class="rate-needle" id="rate-roll-needle"></span></div><div class="rate-labels"><span>CCW</span><span>0</span><span>CW</span></div><span class="rate-brake" id="rate-roll-brake">ZERO RATE</span><span class="rate-scale" id="rate-roll-scale">±1.0°/s</span></div></div>
 <div class="readout" id="pitch-box"><div class="caption">PITCH</div><b id="pitch">0.00°</b><small id="wx">0.000°/s</small><div class="rate-gauge" aria-label="Pitch angular velocity"><div class="rate-track"><span class="rate-fill" id="rate-pitch-fill"></span><span class="rate-needle" id="rate-pitch-needle"></span></div><div class="rate-labels"><span>DOWN</span><span>0</span><span>UP</span></div><span class="rate-brake" id="rate-pitch-brake">ZERO RATE</span><span class="rate-scale" id="rate-pitch-scale">±1.0°/s</span></div></div>
@@ -3803,6 +3822,28 @@ const PORT_SOURCE=new THREE.Vector3(.0049399,-.6732596,21.0053501);
 const PORT=new THREE.Vector3(0,0,.70),NOSE=new THREE.Vector3(0,0,-1.4);
 const LIMIT={lateral:.20,angle:1,closing:.10,drift:.05,spin:.15};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+// Use exactly the same limits for guidance, capture, and contact debriefs.
+function captureChecks(m){
+ const lateral=Math.hypot(m.x,m.y),attitude=Math.max(Math.abs(m.pitch),Math.abs(m.yaw),Math.abs(m.roll)),drift=Math.hypot(m.v.x,m.v.y);
+ return[
+  {id:'center',label:'CENTER',ok:lateral<=LIMIT.lateral,value:lateral.toFixed(2)+' m',limit:'≤ 0.20 m'},
+  {id:'attitude',label:'ATTITUDE',ok:attitude<=LIMIT.angle,value:attitude.toFixed(2)+'°',limit:'≤ 1.00° each axis'},
+  {id:'closing',label:'CLOSING',ok:m.closing>=-1e-8&&m.closing<=LIMIT.closing,value:m.closing.toFixed(3)+' m/s',limit:'0–0.100 m/s'},
+  {id:'drift',label:'DRIFT',ok:drift<=LIMIT.drift,value:drift.toFixed(3)+' m/s',limit:'≤ 0.050 m/s'},
+  {id:'spin',label:'SPIN',ok:m.spin<=LIMIT.spin,value:m.spin.toFixed(3)+'°/s',limit:'≤ 0.150°/s total'}
+ ];
+}
+function dockingGuidance(w){
+ const m=w.telemetry(),checks=captureChecks(m),ready=checks.every(c=>c.ok),correction=V(-m.x,-m.y,0).applyQuaternion(w.chaser.quat.clone().conjugate());
+ let cue=ready?'READY FOR CONTACT · KEEP RATES LOW':'HOLD APPROACH · CORRECT AMBER CHECKS';
+ if(m.gap<0)cue='BEHIND CAPTURE PLANE · BACK AWAY';
+ else if(!checks[2].ok)cue=m.closing<0?'MOVING AWAY · RESTORE SLOW CLOSURE':'TOO FAST · BRAKE BEFORE CONTACT';
+ else if(!checks[1].ok)cue='ALIGN PITCH / YAW / ROLL WITHIN 1°';
+ else if(!checks[0].ok)cue='TRANSLATE '+(Math.abs(correction.x)>Math.abs(correction.y)?(correction.x>0?'RIGHT':'LEFT'):(correction.y>0?'UP':'DOWN'))+' TOWARD AXIS';
+ else if(!checks[3].ok)cue='BRAKE LATERAL DRIFT BEFORE CONTACT';
+ else if(!checks[4].ok)cue='NULL SPIN BEFORE CONTACT';
+ return{m,checks,ready,cue};
+}
 function commands(keys,mods){
  const t=V(),r=V(),up=keys.has('ArrowUp'),down=keys.has('ArrowDown'),left=keys.has('ArrowLeft'),right=keys.has('ArrowRight');
  // Modifier combinations select a single maneuver group.
@@ -3845,7 +3886,7 @@ class DockingWorld{
   const c=this.chaser,p=this.nose(),v=c.pointVelWorld(p),a=new THREE.Euler().setFromQuaternion(c.quat,'XYZ');
   return{gap:p.z-PORT.z,x:p.x,y:p.y,v,closing:-v.z,pitch:a.x*RAD,yaw:a.y*RAD,roll:a.z*RAD,spin:c.omega.length()*RAD};
  }
- safeContact(m){return Math.hypot(m.x,m.y)<=LIMIT.lateral&&Math.max(Math.abs(m.pitch),Math.abs(m.yaw),Math.abs(m.roll))<=LIMIT.angle&&m.closing>=-1e-8&&m.closing<=LIMIT.closing&&Math.hypot(m.v.x,m.v.y)<=LIMIT.drift&&m.spin<=LIMIT.spin;}
+ safeContact(m){return captureChecks(m).every(c=>c.ok);}
  step(dt,input,geometry){
   if(this.result)return;
   const c=this.chaser,prevN=this.nose(),prevC=c.pos.clone(),prevQ=c.quat.clone(),scale=this.fine?.28:1;
@@ -3872,14 +3913,14 @@ class DockingWorld{
     const arm=NOSE.clone().applyQuaternion(contactQ),contactV=c.vel.clone().add(c.omega.clone().applyQuaternion(contactQ).cross(arm));
     const contact={...m,x:hit.x,y:hit.y,v:contactV,closing:-contactV.z,pitch:att.x*RAD,yaw:att.y*RAD,roll:att.z*RAD};
     if(this.safeContact(contact)){this.result={ok:true,reason:'Soft capture confirmed. Docking complete.'};c.quat.copy(contactQ);c.pos.copy(hit).sub(NOSE.clone().applyQuaternion(contactQ));c.vel.set(0,0,0);c.omega.set(0,0,0);}
-    else this.result={ok:false,reason:'Docking collar contact outside the capture limits.'};
+    else this.result={ok:false,reason:'Contact outside capture limits.',checks:captureChecks(contact)};
    }
   }
   if(!this.result&&geometry){
    // Swept sphere samples at <= half-radius spacing prevent tunnelling through
    // thin arrays. Triangles and bounds are baked from the displayed model.
    const hit=geometry.sweep(prevC,c.pos,.9)||geometry.sweep(prevN,nose,.12);
-   if(hit)this.result={ok:false,reason:'Collision with '+hit+'.'};
+   if(hit)this.result={ok:false,reason:'Collision with '+hit+'.',checks:captureChecks(m)};
   }
   if(c.pos.length()>2000)this.result={ok:false,reason:'Approach terminated: outside the 2 km training area.'};
  }
@@ -3978,6 +4019,17 @@ class DockingScene{
   const mat=new THREE.MeshBasicMaterial({color:0x7ce08a});
   for(const [x,y,w,h]of[[0,.90,.05,.27],[0,-.90,.05,.27],[.90,0,.27,.05],[-.90,0,.27,.05]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,0);m.userData.noCollision=true;mark.add(m);}this.station.add(mark);
   this.contacts=new StationContact(this.station);
+  // Nonphysical approach aids. The narrow inner circle shows the actual
+  // 20 cm capture tolerance; the larger cyan gates mark the approach axis.
+  this.approachGuides=new THREE.Group();this.approachGuides.name='Approach axis guides';
+  this.guideMaterial=new THREE.LineBasicMaterial({color:0x6cd6ff,transparent:true,opacity:.4,depthWrite:false});
+  for(const gap of [2,5,10,20,40,80]){
+   const points=[[-.65,-.65],[.65,-.65],[.65,.65],[-.65,.65]].map(([x,y])=>V(x,y,PORT.z+gap));
+   const gate=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points),this.guideMaterial);gate.userData.gap=gap;this.approachGuides.add(gate);
+  }
+  const circle=Array.from({length:64},(_,i)=>V(Math.cos(i/64*TAU)*LIMIT.lateral,Math.sin(i/64*TAU)*LIMIT.lateral,PORT.z+.02));
+  this.captureMaterial=new THREE.LineBasicMaterial({color:0xffbd70,depthWrite:false});
+  this.captureGuide=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle),this.captureMaterial);this.approachGuides.add(this.captureGuide);this.scene.add(this.approachGuides);
   this.batchStats=batchStaticISS(gltf.scene,this.station);setRenderingMode(this,false,true);
  }
  resize(){this.renderer.setSize(innerWidth,innerHeight,false);this.cam.aspect=innerWidth/innerHeight;this.cam.updateProjectionMatrix();const cv=$('reticle'),d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.getContext('2d').setTransform(d,0,0,d,0,0);}
@@ -3985,6 +4037,9 @@ class DockingScene{
   this.bodyRig.position.copy(w.nose());this.bodyRig.quaternion.copy(w.chaser.quat);
   if(!this.renderer.xr.isPresenting){this.seatRig.position.set(0,0,0);this.seatRig.quaternion.identity();this.cam.position.set(0,0,0);this.cam.quaternion.identity();}
   this.bodyRig.updateMatrixWorld(true);
+  const guidance=dockingGuidance(w);this.captureMaterial.color.setHex(guidance.ready?0x8dff59:0xffbd70);this.portMarker.material.color.copy(this.captureMaterial.color);
+  // Hide each gate just before the camera passes it to avoid a full-screen flash.
+  for(const gate of this.approachGuides.children)if(gate!==this.captureGuide)gate.visible=guidance.m.gap>gate.userData.gap+.8;
   this.earth.rotation.y+=dt*.004;this.clouds.rotation.y+=dt*.006;
   this.portMarker.visible=this.renderer.xr.isPresenting||vrPreview;this.portMarker.scale.setScalar(Math.max(.003,Math.min(1.6,w.nose().distanceTo(PORT)*.012)));
   this.vrHUD.visible=this.renderer.xr.isPresenting||vrPreview;
@@ -4141,7 +4196,7 @@ class VRHUD extends THREE.Mesh{
  update(w,currentState,s){
   const now=performance.now();if(now-this.lastDraw<75&&this.lastState===currentState&&this.lastWorld===w)return;
   this.lastDraw=now;this.lastState=currentState;this.lastWorld=w;
-  const ctx=this.context,m=w.telemetry(),c=w.chaser,green='#8dff59',blue='#6cd6ff';ctx.setTransform(.75,0,0,.75,0,0);ctx.clearRect(0,0,2048,1280);ctx.textBaseline='middle';
+  const ctx=this.context,m=w.telemetry(),c=w.chaser,g=dockingGuidance(w),green='#8dff59',blue='#6cd6ff',amber='#ffbd70';ctx.setTransform(.75,0,0,.75,0,0);ctx.clearRect(0,0,2048,1280);ctx.textBaseline='middle';
   const text=(value,x,y,size=26,color='#d7e7ef',align='center')=>{ctx.font=size+'px Arial,sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=5;ctx.fillText(value,x,y);ctx.shadowBlur=0;};
   const line=(x1,y1,x2,y2,color,width=2)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
   const box=(x,y,width,height,fill,stroke)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,width,height);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.strokeRect(x,y,width,height);}};
@@ -4168,6 +4223,12 @@ class VRHUD extends THREE.Mesh{
   text('TUMBLE / ISS',76,62,32,'#d7e8f2','left');text('SEATED DOCKING · EARTH',76,101,21,'#89a6ba','left');text(currentState.toUpperCase(),1970,62,28,blue,'right');text('MET '+Math.floor(w.met/60)+':'+String(Math.floor(w.met%60)).padStart(2,'0'),1970,101,23,'#a5bac7','right');
   const local=PORT.clone().sub(w.nose()).applyQuaternion(c.quat.clone().conjugate());if(local.z>=0)text('PORT BEHIND · TURN TO REACQUIRE',cx,455,25,green);
   text(questStatus,cx,137,22,'#9bc9e0');
+  box(58,190,470,485,'rgba(2,10,17,.9)','#658596');
+  text(g.ready?'READY FOR CONTACT':'NOT READY FOR CONTACT',82,222,25,g.ready?green:amber,'left');
+  g.checks.forEach((check,i)=>{text((check.ok?'PASS':'ADJUST')+' · '+check.label+' '+check.value,82,270+i*63,23,check.ok?green:amber,'left');text(check.limit,82,296+i*63,19,'#adc7d8','left');});
+  text('CYAN GATES: AXIS · SMALL CIRCLE: CAPTURE',82,612,18,blue,'left');
+  text('ALL FIVE CHECKS MUST BE GREEN AT CONTACT',82,646,18,'#bed5e2','left');
+  text(now<cutoffUntil?'VELOCITY ZEROED · FLIGHT ACTIVE':g.cue,cx,174,21,now<cutoffUntil?blue:g.ready?green:amber);
   const pad=(x,y,width,height,label,on,shape='round')=>{
    const points=shape==='up'?[[.2,0],[.8,0],[1,.85],[.92,1],[.08,1],[0,.85]]:shape==='down'?[[.08,0],[.92,0],[1,.15],[.8,1],[.2,1],[0,.15]]:shape==='left'?[[0,.5],[.35,0],[1,.16],[1,.84],[.35,1]]:shape==='right'?[[0,.16],[.65,0],[1,.5],[.65,1],[0,.84]]:[[.16,0],[.84,0],[1,.16],[1,.84],[.84,1],[.16,1],[0,.84],[0,.16]];
    ctx.beginPath();if(shape==='circle')ctx.arc(x+width/2,y+height/2,Math.min(width,height)*.49,0,TAU);else{points.forEach(([px,py],i)=>i?ctx.lineTo(x+px*width,y+py*height):ctx.moveTo(x+px*width,y+py*height));ctx.closePath();}
@@ -4187,7 +4248,8 @@ class VRHUD extends THREE.Mesh{
    box(410,340,1228,620,'rgba(3,12,21,.94)','#4e7b94');
    text(currentState==='ended'?(w.result?.ok?'DOCKING CONFIRMED':'APPROACH TERMINATED'):currentState==='brief'?'SEATED ISS DOCKING':'APPROACH PAUSED',cx,401,40,'#dceef8');
    text(APPROACHES[w.preset].name+' · '+w.start.gap.toFixed(1)+' m · randomized',cx,460,28,green);
-   const lines=currentState==='ended'?[w.result?.reason||'Approach finished.','Elapsed '+w.met.toFixed(1)+' s · motion stops '+w.cutoffs,'A: NEW APPROACH   X: NEXT SCENARIO']:['LEFT STICK: translate up / down / left / right','LEFT TRIGGER / GRIP: forward / backward','RIGHT STICK: pitch / yaw','RIGHT TRIGGER / GRIP: roll clockwise / counterclockwise','A: START / RESUME    B: FINE    X: NEXT SCENARIO','Right stick click: recenter your seated view'];
+   const failures=(w.result?.checks||[]).filter(check=>!check.ok);
+   const lines=currentState==='ended'?[w.result?.reason||'Approach finished.',...failures.map(check=>check.label+': '+check.value+' / '+check.limit),'A: NEW APPROACH   X: NEXT SCENARIO']:['LEFT STICK: translate up / down / left / right','LEFT TRIGGER / GRIP: forward / backward','RIGHT STICK: pitch / yaw','RIGHT TRIGGER / GRIP: roll clockwise / counterclockwise','A: START / RESUME    B: FINE    X: NEXT SCENARIO','Right stick click: recenter your seated view'];
    lines.forEach((t,i)=>text(t,cx,530+i*51,25,i===4?blue:'#bed5e2'));text(questStatus,cx,878,23,'#87c7e6');
    text('During flight, A instantly cancels all motion (training assist).',cx,925,20,'#91aebf');
   }
@@ -4217,7 +4279,11 @@ function pause(kind='pause'){
  const inVR=!!scene?.xrSession;
  card('Approach paused.',inVR?`<p>A or Y resumes. X chooses another scenario. B toggles fine control. Click the right stick to recenter your seat; hold left stick click to damp spin.</p><p>${questStatus}</p>`:`<p>Arrows pitch/yaw; ⌘ + left/right rolls. Shift + arrows translates vertically/laterally. Shift + ⌘ + up/down thrusts forward/backward.</p><p>Blue bars show your actual angular rates. Counter-steer using the BRAKE hint to bring them to zero. F toggles fine mode; hold Z to damp spin.</p><p>Spacebar stops all motion in place. Position and orientation stay unchanged. Enter / Esc resumes, and R starts a new randomized approach.</p><button class="browser-start" data-start-browser>RESUME IN BROWSER</button><small>Historical fixed ISS, approximate training collar and collision proxies, local inertial physics. No orbital gravity-gradient or flexible-structure model.</small>`,inVR?'A / Y · RESUME &nbsp; X · NEXT SCENARIO':'ENTER / ESC · RESUME &nbsp; R · RESTART');
 }
-function finish(){state='ended';clearInput();questControls.disarm();card(world.result.ok?'Docking confirmed.':'Approach terminated.',`<p class="${world.result.ok?'':'danger'}">${world.result.reason}</p><p>Elapsed ${world.met.toFixed(1)} s · RCS reserve ${(100*world.fuel/120).toFixed(1)}% · motion stops ${world.cutoffs}</p><p>Use short inputs and counter-thrust. Toggle fine control near contact.</p>`,scene?.xrSession?'A · NEW APPROACH &nbsp; X · NEXT SCENARIO':'R / ENTER · NEW APPROACH');}
+function finish(){
+ state='ended';clearInput();questControls.disarm();
+ const failures=(world.result.checks||[]).filter(c=>!c.ok),detail=failures.length?'<div class="contact-report">'+failures.map(c=>'<div><strong>'+c.label+': '+c.value+'</strong><span>Required '+c.limit+'</span></div>').join('')+'</div>':'';
+ card(world.result.ok?'Docking confirmed.':'Approach terminated.',`<p class="${world.result.ok?'':'danger'}">${world.result.reason}</p>${detail}<p>Elapsed ${world.met.toFixed(1)} s · RCS reserve ${(100*world.fuel/120).toFixed(1)}% · motion stops ${world.cutoffs}</p><p>The large metal ring is not the capture area. Center the nose inside the small target circle and make every docking check green before contact.</p>`,scene?.xrSession?'A · NEW APPROACH &nbsp; X · NEXT SCENARIO':'R / ENTER · NEW APPROACH');
+}
 const relevant=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyZ','KeyF','KeyH','KeyR','Escape','Enter','Digit1','Digit2','Digit3']);
 addEventListener('keydown',e=>{
  if(relevant.has(e.code))e.preventDefault();if(!ready)return;
@@ -4257,13 +4323,20 @@ function telemetry(){
  const m=world.telemetry(),c=world.chaser;
  for(const [id,n]of Object.entries({gap:fmt(m.gap)+' m',range:Math.hypot(m.gap,m.x,m.y).toFixed(1)+' m',dx:fmt(m.x)+' m',dy:fmt(m.y)+' m',closing:fmt(m.closing,3)+' m/s',vx:fmt(m.v.x,3),vy:fmt(m.v.y,3),pitch:fmt(m.pitch,2)+'°',yaw:fmt(m.yaw,2)+'°',roll:fmt(m.roll,2)+'°',wx:fmt(c.omega.x*RAD,3)+'°/s',wy:fmt(c.omega.y*RAD,3)+'°/s',wz:fmt(c.omega.z*RAD,3)+'°/s',fuel:(world.fuel/120*100).toFixed(1)+'%',mode:world.fine?'FINE · 28%':'COARSE'}))$(id).textContent=n;
  updateRateBars();
+ const g=dockingGuidance(world);
+ $('capture-state').textContent=g.ready?'READY FOR CONTACT':'NOT READY FOR CONTACT';$('capture-state').style.color=g.ready?'#8dff59':'#ffbd70';
+ $('capture-cue').textContent=g.cue;
+ for(const check of g.checks){const el=$('check-'+check.id);el.textContent=(check.ok?'PASS':'ADJUST')+' · '+check.value+' / '+check.limit;el.style.color=check.ok?'#8dff59':'#ffbd70';}
+ const color=(id,ok)=>$(id).style.color=ok?'#8dff59':'#ffbd70';
+ color('dx',g.checks[0].ok);color('dy',g.checks[0].ok);
+ for(const axis of ['pitch','yaw','roll'])color(axis,Math.abs(m[axis])<=LIMIT.angle);
  $('world-name').textContent='EARTH · ORBITAL APPROACH';
  $('cutoff-button').disabled=state!=='running'&&state!=='paused';
  $('cutoff-button').classList.toggle('active',performance.now()<cutoffUntil);
  $('closing').style.color=m.gap<10&&m.closing>.1?'#ffbb61':'';
  $('status').textContent=state==='paused'?'PAUSED':world.result?(world.result.ok?'DOCKED':'CONTACT / ABORT'):state==='brief'?'STANDBY':m.gap<10?'FINAL APPROACH':'APPROACH';
  $('met').textContent='MET '+String(Math.floor(world.met/60)).padStart(2,'0')+':'+String(Math.floor(world.met%60)).padStart(2,'0')+' · PMA-2';
- if(state==='running')$('message').textContent=performance.now()<cutoffUntil?'MOTION ZEROED · PRESS A DIRECTION TO MOVE':world.fuel<=0?'RCS RESERVE EXHAUSTED · COASTING':m.gap<0?'BEHIND DOCKING PLANE · BACK AWAY':m.gap<10?(world.safeContact(m)?'CAPTURE LIMITS SATISFIED · MAINTAIN A SLOW APPROACH':'FINAL APPROACH · NULL OFFSETS AND RATES'):'ALIGN · BRAKE EARLY · TRANSLATE TOWARD THE PORT';
+ if(state==='running')$('message').textContent=performance.now()<cutoffUntil?'VELOCITY ZEROED INSTANTLY · FLIGHT STILL ACTIVE':world.fuel<=0?'RCS RESERVE EXHAUSTED · COASTING':g.cue;
  $('ball-horizon').style.transform='translateY('+clamp(m.pitch,-60,60)*.5+'px) rotate('+(-m.roll)+'deg)';
  for(const k of ['translation','rotation'])$('precision-'+k).textContent=(world.fine?'FINE':'COARSE')+' · F';
  const axis=['X','Y','Z'];$('jets').textContent='RCS '+axis.filter((a,i)=>Math.abs(world.fire.t.getComponent(i))>.01).map(a=>'T'+a).concat(axis.filter((a,i)=>Math.abs(world.fire.r.getComponent(i))>.01).map(a=>'R'+a)).join(' ');
@@ -4286,7 +4359,8 @@ function drawHUD(){
  const localTarget=PORT.clone().applyMatrix4(scene.cam.matrixWorldInverse);
  const target=PORT.clone().project(scene.cam),front=localTarget.z<0;
  const sx=(target.x*.5+.5)*w,sy=(-target.y*.5+.5)*h;
- ctx.strokeStyle='#8dff59';ctx.fillStyle='#8dff59';ctx.font='9px Arial,sans-serif';ctx.shadowColor='#000';ctx.shadowBlur=5;
+ const captureReady=dockingGuidance(world).ready;
+ ctx.strokeStyle=captureReady?'#8dff59':'#ffbd70';ctx.fillStyle=ctx.strokeStyle;ctx.font='9px Arial,sans-serif';ctx.shadowColor='#000';ctx.shadowBlur=5;
  if(front&&Math.abs(target.x)<.88&&Math.abs(target.y)<.75){ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy-20);ctx.lineTo(sx+20,sy);ctx.lineTo(sx,sy+20);ctx.lineTo(sx-20,sy);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(sx,sy-4);ctx.lineTo(sx+4,sy);ctx.lineTo(sx,sy+4);ctx.lineTo(sx-4,sy);ctx.closePath();ctx.fill();}
  else{let x=localTarget.x,y=-localTarget.y;if(Math.hypot(x,y)<.001){x=0;y=-1;}const a=Math.atan2(y,x),px=cx+Math.cos(a)*r*.74,py=cy+Math.sin(a)*r*.74;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();ctx.textAlign='center';ctx.fillText(front?'PORT OFF SCREEN':'PORT BEHIND',cx,cy+r*.51);ctx.textAlign='start';}
  ctx.shadowBlur=0;
@@ -4308,7 +4382,7 @@ async function boot(){try{
  scene.renderer.setAnimationLoop(tick);detectQuestVR().then(()=>{if(state==='brief')briefing();});
 }catch(e){console.error(e);state='error';card('Unable to start.',`<p>${String(e.message).replace(/[<>&]/g,'')}</p><p>A modern desktop or Quest browser with WebGL and gzip decompression is required. The VR session needs an HTTPS website.</p>`,'RELOAD AFTER ENABLING WEBGL');}}
 // Read-only inspection plus classes are exposed for reproducible verification.
-window.TUMBLE={detectQuestVR,setRenderingMode,readQuestInput,radialDeadzone,QuestInputState,seatCalibration,batchStaticISS,VRHUD,commands,randomStart,APPROACHES,THEMES,DockingWorld,StationContact,RigidBody3D,LIMIT,PORT,NOSE,get world(){return world},get scene(){return scene},get state(){return state},get ready(){return ready},get questStatus(){return questStatus}};
+window.TUMBLE={captureChecks,dockingGuidance,detectQuestVR,setRenderingMode,readQuestInput,radialDeadzone,QuestInputState,seatCalibration,batchStaticISS,VRHUD,commands,randomStart,APPROACHES,THEMES,DockingWorld,StationContact,RigidBody3D,LIMIT,PORT,NOSE,get world(){return world},get scene(){return scene},get state(){return state},get ready(){return ready},get questStatus(){return questStatus}};
 boot();
 </script>
 </body></html>
