@@ -1,0 +1,99 @@
+TUMBLE / ISS — ADAPTIVE BROWSER + VR
+
+94 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
+This does not certify live browser, GPU, stereo, or physical headset operation.
+
+PASS: left stick right
+PASS: left stick right does not couple unrelated axes
+PASS: left stick left
+PASS: left stick left does not couple unrelated axes
+PASS: left stick up
+PASS: left stick up does not couple unrelated axes
+PASS: left stick down
+PASS: left stick down does not couple unrelated axes
+PASS: left trigger forward
+PASS: left trigger forward does not couple unrelated axes
+PASS: left grip backward
+PASS: left grip backward does not couple unrelated axes
+PASS: right stick pitch up
+PASS: right stick pitch up does not couple unrelated axes
+PASS: right stick pitch down
+PASS: right stick pitch down does not couple unrelated axes
+PASS: right stick yaw left
+PASS: right stick yaw left does not couple unrelated axes
+PASS: right stick yaw right
+PASS: right stick yaw right does not couple unrelated axes
+PASS: right trigger rolls clockwise
+PASS: right trigger rolls clockwise does not couple unrelated axes
+PASS: right grip rolls counterclockwise
+PASS: right grip rolls counterclockwise does not couple unrelated axes
+PASS: Stick and trigger dead zones suppress noise
+PASS: Analog half trigger gives half force
+PASS: Diagonal thumbstick magnitude bounded
+PASS: Opposed translation trigger and grip cancel
+PASS: A uses right face button index 4
+PASS: B uses right face button index 5
+PASS: X/Y use left face buttons
+PASS: Left stick click requests active angular damping
+PASS: Right stick click requests recenter
+PASS: Handedness controls mapping regardless of enumeration order
+PASS: Missing controller cannot drive craft
+PASS: Unknown gamepad layout rejected
+PASS: Unrecognized face-button profile rejected
+PASS: Held trigger cannot arm on entry
+PASS: Neutral controllers arm input
+PASS: A press is edge-triggered
+PASS: Held action cannot rearm after cutoff
+PASS: Release rearms after cutoff
+PASS: Disconnect disarms controls
+PASS: Seated origin removes physical offset at yaw -2
+PASS: Recenter removes heading while preserving looking up/down -2
+PASS: Seated origin removes physical offset at yaw -0.4
+PASS: Recenter removes heading while preserving looking up/down -0.4
+PASS: Seated origin removes physical offset at yaw 0
+PASS: Recenter removes heading while preserving looking up/down 0
+PASS: Seated origin removes physical offset at yaw 0.8
+PASS: Recenter removes heading while preserving looking up/down 0.8
+PASS: Seated origin removes physical offset at yaw 2.7
+PASS: Recenter removes heading while preserving looking up/down 2.7
+PASS: HUD fixed to spacecraft while head camera uses separate seat rig
+PASS: Seated local reference space and reduced VR resolution selected
+PASS: HUD is a transparent 3D mesh with text texture
+PASS: Neutral tracked session arms after seated calibration
+PASS: Recenter does not steer spacecraft
+PASS: A stops linear and angular motion in VR
+PASS: Holding A does not repeatedly count stops
+PASS: B toggles fine mode once per press
+PASS: Holding B does not keep toggling
+PASS: Head tracking loss pauses instead of moving craft
+PASS: Controller tracking loss pauses
+PASS: Headset focus loss pauses
+PASS: A resumes paused flight with arming gate
+PASS: X cycles scenario while paused
+PASS: ISS batching preserves all rendered triangles
+PASS: ISS batching preserves measured station bounds
+PASS: ISS draw batches reduced by at least 80 percent
+PASS: ISS batches: 343 mesh parts → 40 material batches
+PASS: Docking rigid-body and collision engine unchanged
+PASS: Original earth asset bytes retained
+PASS: Original clouds asset bytes retained
+PASS: VR HUD draws numeric telemetry and blue rate labels
+PASS: VR HUD texture marked for update
+PASS: VR briefing is rendered inside the 3D HUD
+PASS: Insecure ordinary browser hides VR launch controls
+PASS: Unsupported browser hides VR entry completely
+PASS: Supported browser offers Enter VR
+PASS: Immersive VR requested with seated reference feature
+PASS: Session attached to Three XR renderer
+PASS: Entering VR hides DOM overlays and disarms input
+PASS: Entering VR uses lighter rendering settings
+PASS: XR visibility event immediately pauses flight
+PASS: XR controller-source changes pause and disarm
+PASS: Ending VR returns to a paused desktop state
+PASS: Exit resets tracking camera offsets
+PASS: Exiting VR restores desktop shadow quality
+PASS: Denied VR session offers a retry and explanation
+PASS: Desktop instructions use keyboard controls by default
+PASS: VR entry starts hidden in the delivered page
+PASS: Detection does not block the ordinary render loop
+PASS: Frame scheduling uses a single renderer animation loop

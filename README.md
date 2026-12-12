@@ -1,0 +1,112 @@
+# TUMBLE / ISS Docking
+
+One self-contained browser simulator with an optional seated WebXR mode.
+
+- **Computer:** ordinary first-person view, keyboard controls, circular docking HUD, and Earth background.
+- **Compatible VR headset:** the same page offers **Enter VR** after immersive WebXR support is detected.
+- **Quest 2 in VR:** two Touch controllers, independent head tracking, a spacecraft-fixed HUD, and the same docking physics.
+
+The file is about 12.8 MB. The ISS model, Earth/cloud images, Three.js, and loader are embedded. There is no installation, package manager, build command, or external asset download.
+
+## Publish with GitHub Pages
+
+1. Create a repository, or choose the repository where this simulator should live. A public repository is the straightforward option for GitHub Pages on a free account.
+2. Upload `index.html`, `.nojekyll`, this README, and the other text files to the repository root. Upload the contents of this folder, not the ZIP itself and not an extra enclosing folder.
+3. Commit the files to `main`.
+4. Open **Settings → Pages → Build and deployment**.
+5. Choose **Deploy from a branch**, select **main** and **/(root)**, then **Save**.
+6. Wait for the Pages deployment to finish. The Pages settings screen will show the published HTTPS address.
+
+A project repository normally receives an address like `https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/`. Use the actual address GitHub provides. A repository named `YOUR-USERNAME.github.io` uses the account's root Pages address instead.
+
+The `index.html` file is below GitHub's 25 MiB browser-upload limit, so Git LFS is not needed. `.nojekyll` tells Pages to serve the static files directly.
+
+Official documentation:
+- [Creating a GitHub Pages site](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
+- [Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+- [File size limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
+
+To update the game later, replace `index.html` and commit it. Both modes update from the same file.
+
+## Run on a computer
+
+Open the published website, or open `index.html` locally. Choose a scenario and select **Start in Browser** or press **Enter**.
+
+| Input | Action |
+|---|---|
+| Plain arrows | Pitch / yaw |
+| Command + left/right | Roll |
+| Shift + up/down | Translate vertically |
+| Shift + left/right | Translate laterally |
+| Shift + Command + up/down | Forward / backward |
+| Spacebar or Stop Motion button | Zero translation and spin in place |
+| F | Fine control |
+| Hold Z | Active angular-rate damping |
+| Esc | Pause/resume |
+| H | Help |
+| R | New randomized approach |
+| 1 / 2 / 3 at briefing | Short / long / final approach |
+
+Releasing a maneuver key leaves momentum unchanged. Use opposite input to brake. Spacebar is a deliberate training assist that instantly zeros motion while preserving position and orientation.
+
+VR controls remain hidden when immersive VR is unavailable. A computer connected to a compatible VR headset may also get the Enter VR option; detection uses capabilities, not a Quest-only device-name check.
+
+## Run seated on Quest 2
+
+1. Open the published **HTTPS** address directly in **Meta Quest Browser**. Do not use a raw GitHub file URL or an embedded editor preview.
+2. Sit facing forward with both Touch controllers connected. Wait for loading to finish.
+3. Select **Enter VR** and allow the immersive session if requested.
+4. Release sticks, triggers, grips, and buttons. Press **A** to start, then release A before maneuvering.
+5. Click the right stick while looking level and forward if the seat needs recentering.
+
+| Input | Action |
+|---|---|
+| Left stick | Translate up/down/left/right |
+| Left trigger | Forward thrust |
+| Left grip | Backward thrust / braking |
+| Right stick | Pitch / yaw |
+| Right trigger | Clockwise roll |
+| Right grip | Counterclockwise roll |
+| A during flight | Stop all motion in place |
+| A at briefing/pause | Start/resume |
+| A after an outcome | Another approach in the same category |
+| B | Fine control |
+| Y | Pause/resume |
+| X while not flying | Next scenario |
+| Right stick click | Recenter the seat |
+| Hold left stick click | Active spin damping |
+
+Head movement changes where you look; it does not steer the spacecraft. The HUD is fixed to the spacecraft at about 2.4 m in front of the calibrated seat. The green target diamond is located at the actual docking port in 3D.
+
+After starting, stopping, recentering, or an interruption, release all controls to neutral before maneuvering again. Loss of headset focus or head/controller tracking pauses the simulation. Use the headset's system controls to leave VR. The ordinary browser view returns paused.
+
+If Enter VR does not appear on the headset, check that you opened the **Pages HTTPS address**, that loading finished, and that Meta Quest Browser can offer an immersive session. Ordinary browser play remains available without VR support. Hand tracking and non-Touch gamepad layouts are not supported by this prototype.
+
+## Scenarios and rendering
+
+- **Short:** randomized start at 20–45 m.
+- **Long:** randomized start at 80–160 m with larger errors.
+- **Final:** randomized start at 6–12 m with smaller errors.
+
+Offsets, attitude, drift, and spin vary within each category. The original photographic Earth and cloud images are retained. No procedural planetary themes are used.
+
+The nonlinear rigid-body integration, mass/inertia, force/torque authority, 120 Hz physics steps, RCS budget, capture limits, and contact logic are shared by both modes. The static ISS render geometry is batched by material, reducing 343 mesh parts to 40 render batches while preserving its triangles, UVs, scale, and bounds. Collision geometry is built before batching.
+
+Desktop mode enables dynamic shadows. VR disables those shadows and uses an 85% XR framebuffer scale to reduce rendering load. Rendering still needs measurement on real hardware.
+
+## Verification and limitations
+
+94 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, and unchanged physics/contact logic.
+
+These tests used Node with mocked DOM/WebXR objects. They are **not** live browser/GPU/stereo or physical headset tests. A flat reconstruction of the HUD drawing was inspected during development. Actual Quest 2 readability, controller tracking, frame rate, permissions, and comfort remain unverified. See `VERIFICATION.txt` for the check list.
+
+This is an educational prototype, not flight software or a certified docking trainer. The ISS model is historical, the station is fixed, the collar and chaser collision proxies are approximate, and orbital gravity-gradient, flexible-structure, and detailed capture-mechanism dynamics are absent.
+
+## Credits
+
+- NASA Visualization Technology Applications and Development (VTAD): [ISS 3D model](https://science.nasa.gov/resource/international-space-station-3d-model/).
+- Original Earth/cloud images from the supplied TUMBLE-5 and the [Three.js r128 planet texture set](https://github.com/mrdoob/three.js/tree/r128/examples/textures/planets).
+- Three.js and GLTFLoader: MIT; the complete notice is embedded in `index.html`.
+- Console inspiration: [SpaceX ISS simulator](https://iss-sim.spacex.com/). No SpaceX code or branding is included.
+
+No NASA or SpaceX endorsement is implied.
