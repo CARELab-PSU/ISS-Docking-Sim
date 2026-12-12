@@ -1,7 +1,8 @@
-TUMBLE / ISS — ADAPTIVE BROWSER + VR
+ISS-DOCKING-SIM — ADAPTIVE BROWSER + VR
 
-94 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
-This does not certify live browser, GPU, stereo, or physical headset operation.
+96 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
+Live HTTPS desktop browser: ISS and photographic Earth rendered; arrow input and Spacebar cutoff responded.
+Physical headset, stereo, and Quest performance remain untested.
 
 PASS: left stick right
 PASS: left stick right does not couple unrelated axes
@@ -80,6 +81,8 @@ PASS: Original clouds asset bytes retained
 PASS: VR HUD draws numeric telemetry and blue rate labels
 PASS: VR HUD texture marked for update
 PASS: VR briefing is rendered inside the 3D HUD
+PASS: Nested camera correctly shows a forward docking target
+PASS: Nested camera correctly identifies a port behind the spacecraft
 PASS: Insecure ordinary browser hides VR launch controls
 PASS: Unsupported browser hides VR entry completely
 PASS: Supported browser offers Enter VR

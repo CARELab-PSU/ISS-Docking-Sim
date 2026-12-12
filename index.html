@@ -50,6 +50,7 @@ body.xr-active .hud,body.xr-active #vr-launch{display:none!important}body.vr-pre
 #vr-launch[hidden]{display:none!important}
 .browser-start{color:#d7edf9;background:#123044;border:1px solid #6bcfff66;border-radius:4px;padding:13px 23px;font:11px Arial,sans-serif;letter-spacing:.12em;margin:5px 0 16px;cursor:pointer}
 .vr-offer{color:#8fd4f0!important;font-size:11px!important}
+#overlay{pointer-events:auto}
 @media(max-height:650px){body:not(.vr-available) .card{padding-top:16px}}
 </style></head><body>
 <!--
@@ -4281,11 +4282,13 @@ function drawHUD(){
  ctx.strokeStyle='rgba(140,169,188,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,r*.63,-1.48,-.12);ctx.arc(cx,cy,r*.63,.12,1.48);ctx.arc(cx,cy,r*.63,1.67,3.02);ctx.arc(cx,cy,r*.63,3.26,4.60);ctx.stroke();
  ctx.strokeStyle='rgba(202,219,229,.60)';ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(cx,cy,22,0,TAU);ctx.moveTo(cx-15,cy);ctx.lineTo(cx-5,cy);ctx.moveTo(cx+5,cy);ctx.lineTo(cx+15,cy);ctx.moveTo(cx,cy-15);ctx.lineTo(cx,cy-5);ctx.moveTo(cx,cy+5);ctx.lineTo(cx,cy+15);ctx.stroke();
  if(!scene)return;
- const target=PORT.clone().project(scene.cam),front=PORT.clone().sub(scene.cam.position).dot(V(0,0,-1).applyQuaternion(scene.cam.quaternion))>0;
+ // The camera is a child of the spacecraft rig; use its world transform.
+ const localTarget=PORT.clone().applyMatrix4(scene.cam.matrixWorldInverse);
+ const target=PORT.clone().project(scene.cam),front=localTarget.z<0;
  const sx=(target.x*.5+.5)*w,sy=(-target.y*.5+.5)*h;
  ctx.strokeStyle='#8dff59';ctx.fillStyle='#8dff59';ctx.font='9px Arial,sans-serif';ctx.shadowColor='#000';ctx.shadowBlur=5;
  if(front&&Math.abs(target.x)<.88&&Math.abs(target.y)<.75){ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy-20);ctx.lineTo(sx+20,sy);ctx.lineTo(sx,sy+20);ctx.lineTo(sx-20,sy);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(sx,sy-4);ctx.lineTo(sx+4,sy);ctx.lineTo(sx,sy+4);ctx.lineTo(sx-4,sy);ctx.closePath();ctx.fill();}
- else{let d=PORT.clone().sub(scene.cam.position).applyQuaternion(scene.cam.quaternion.clone().conjugate());let x=d.x,y=-d.y;if(Math.hypot(x,y)<.001){x=0;y=-1;}const a=Math.atan2(y,x),px=cx+Math.cos(a)*r*.74,py=cy+Math.sin(a)*r*.74;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();ctx.textAlign='center';ctx.fillText(front?'PORT OFF SCREEN':'PORT BEHIND',cx,cy+r*.51);ctx.textAlign='start';}
+ else{let x=localTarget.x,y=-localTarget.y;if(Math.hypot(x,y)<.001){x=0;y=-1;}const a=Math.atan2(y,x),px=cx+Math.cos(a)*r*.74,py=cy+Math.sin(a)*r*.74;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();ctx.textAlign='center';ctx.fillText(front?'PORT OFF SCREEN':'PORT BEHIND',cx,cy+r*.51);ctx.textAlign='start';}
  ctx.shadowBlur=0;
  const t=world.fire.t,rot=world.fire.r;
  for(const [id,on]of Object.entries({txp:t.x>.01,txn:t.x<-.01,typ:t.y>.01,tyn:t.y<-.01,tzp:t.z>.01,tzn:t.z<-.01,rxp:rot.x>.01,rxn:rot.x<-.01,ryp:rot.y>.01,ryn:rot.y<-.01,rzp:rot.z>.01,rzn:rot.z<-.01,fine:world.fine,damp:keys.has('KeyZ')&&state==='running'}))$('pad-'+id).classList.toggle('active',on);

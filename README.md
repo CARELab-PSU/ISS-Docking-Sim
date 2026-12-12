@@ -1,4 +1,6 @@
-# TUMBLE / ISS Docking
+# ISS-Docking-Sim
+
+[**Play ISS-Docking-Sim**](https://carelab-psu.github.io/ISS-Docking-Sim/) · [Repository](https://github.com/CARELab-PSU/ISS-Docking-Sim)
 
 One self-contained browser simulator with an optional seated WebXR mode.
 
@@ -96,9 +98,9 @@ Desktop mode enables dynamic shadows. VR disables those shadows and uses an 85% 
 
 ## Verification and limitations
 
-94 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, and unchanged physics/contact logic.
+96 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, and unchanged physics/contact logic.
 
-These tests used Node with mocked DOM/WebXR objects. They are **not** live browser/GPU/stereo or physical headset tests. A flat reconstruction of the HUD drawing was inspected during development. Actual Quest 2 readability, controller tracking, frame rate, permissions, and comfort remain unverified. See `VERIFICATION.txt` for the check list.
+The automated tests used Node with mocked DOM/WebXR objects. The published HTTPS site was also opened in a live desktop browser: the detailed ISS and photographic Earth rendered, flight responded to arrow input, and Spacebar zeroed the displayed motion. Physical Quest 2 readability, stereo rendering, controller tracking, frame rate, permissions, and comfort remain unverified. See `VERIFICATION.txt` for the check list.
 
 This is an educational prototype, not flight software or a certified docking trainer. The ISS model is historical, the station is fixed, the collar and chaser collision proxies are approximate, and orbital gravity-gradient, flexible-structure, and detailed capture-mechanism dynamics are absent.
 
