@@ -1,7 +1,9 @@
 ISS-DOCKING-SIM — ADAPTIVE BROWSER + VR
 
-111 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
+137 automated JavaScript/data checks passed using Node and mocked DOM/WebXR.
 Real NASA station mesh plus training-collar geometry used for successful capture and failed-contact regression cases.
+Lighting: daylight, grazing side light, and backlight are available at all three difficulties and remain fixed per approach.
+Self-shadows: cached 2048 desktop / 1024 VR; refresh on new approach or mode changes.
 Physical headset, stereo, and Quest performance remain untested.
 
 PASS: left stick right
@@ -83,6 +85,32 @@ PASS: VR HUD texture marked for update
 PASS: VR briefing is rendered inside the 3D HUD
 PASS: Nested camera correctly shows a forward docking target
 PASS: Nested camera correctly identifies a port behind the spacecraft
+PASS: Difficulty 1 can start daylight
+PASS: Seeded daylight approach stays reproducible at difficulty 1
+PASS: Difficulty 1 can start grazing
+PASS: Seeded grazing approach stays reproducible at difficulty 1
+PASS: Difficulty 1 can start backlit
+PASS: Seeded backlit approach stays reproducible at difficulty 1
+PASS: Difficulty 2 can start daylight
+PASS: Seeded daylight approach stays reproducible at difficulty 2
+PASS: Difficulty 2 can start grazing
+PASS: Seeded grazing approach stays reproducible at difficulty 2
+PASS: Difficulty 2 can start backlit
+PASS: Seeded backlit approach stays reproducible at difficulty 2
+PASS: Difficulty 3 can start daylight
+PASS: Seeded daylight approach stays reproducible at difficulty 3
+PASS: Difficulty 3 can start grazing
+PASS: Seeded grazing approach stays reproducible at difficulty 3
+PASS: Difficulty 3 can start backlit
+PASS: Seeded backlit approach stays reproducible at difficulty 3
+PASS: Daylight lights docking face from the front
+PASS: Same approach does not reroll light or redraw static shadows
+PASS: Side light comes from near solar-panel plane with reduced fill
+PASS: Backlit approach puts Sun behind station and leaves readable fill
+PASS: Visible Sun tracks illumination direction
+PASS: Glowing approach guides preserve six depth stations
+PASS: Guide geometry stays transparent without casting physical shadows
+PASS: Glowing guides are visible from either eye or side
 PASS: All docking guidance checks pass for centered stable approach
 PASS: Aligned approach captures using real ISS and collar triangles
 PASS: Inside visual ring but outside 20cm center tolerance fails specifically
@@ -104,12 +132,12 @@ PASS: Supported browser offers Enter VR
 PASS: Immersive VR requested with seated reference feature
 PASS: Session attached to Three XR renderer
 PASS: Entering VR hides DOM overlays and disarms input
-PASS: Entering VR uses lighter rendering settings
+PASS: Entering VR keeps cached self-shadows at reduced resolution
 PASS: XR visibility event immediately pauses flight
 PASS: XR controller-source changes pause and disarm
 PASS: Ending VR returns to a paused desktop state
 PASS: Exit resets tracking camera offsets
-PASS: Exiting VR restores desktop shadow quality
+PASS: Exiting VR restores cached desktop shadow resolution
 PASS: Denied VR session offers a retry and explanation
 PASS: Desktop instructions use keyboard controls by default
 PASS: VR entry starts hidden in the delivered page

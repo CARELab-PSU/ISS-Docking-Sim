@@ -104,7 +104,7 @@ Earth and clouds retain the original TUMBLE image maps.
 <div class="capture-row"><b>DRIFT</b><span id="check-drift">—</span></div>
 <div class="capture-row"><b>SPIN</b><span id="check-spin">—</span></div>
 <div id="capture-cue">Make every check green before contact.</div>
-<div class="guide-legend">Cyan gates: approach axis.<br>Small circle: 20 cm capture area.<br>Amber: adjust. Green: within limits.</div>
+<div class="guide-legend">Red glow: approach axis.<br>Small circle: 20 cm capture area.<br>Amber: adjust. Green: within limits.</div>
 </aside>
 <div id="instrument" class="hud" aria-label="Docking flight instruments">
 <div class="readout" id="roll-box"><div class="caption">ROLL</div><b id="roll">0.00°</b><small id="wz">0.000°/s</small><div class="rate-gauge" aria-label="Roll angular velocity"><div class="rate-track"><span class="rate-fill" id="rate-roll-fill"></span><span class="rate-needle" id="rate-roll-needle"></span></div><div class="rate-labels"><span>CCW</span><span>0</span><span>CW</span></div><span class="rate-brake" id="rate-roll-brake">ZERO RATE</span><span class="rate-scale" id="rate-roll-scale">±1.0°/s</span></div></div>
@@ -3854,6 +3854,41 @@ function commands(keys,mods){
  return{t,r,damp:keys.has('KeyZ')};
 }
 const THEMES=['EARTH'];
+function randomLighting(rng=Math.random){
+ const pick=rng(),between=(a,b)=>a+(b-a)*rng(),side=rng()<.5?-1:1;
+ if(pick<.55)return{kind:'daylight',label:'DAYLIGHT',sun:[between(-60,-35),between(45,75),between(75,105)],intensity:2.7,ambient:.45,sky:.35,fill:.8};
+ if(pick<.80)return{kind:'grazing',label:'LOW LIGHT · SIDE LIT',sun:[side*between(95,120),between(-15,15),between(-12,8)],intensity:2.7,ambient:.28,sky:.20,fill:.25};
+ return{kind:'backlit',label:'LOW LIGHT · BACKLIT',sun:[side*between(30,65),between(10,40),between(-120,-90)],intensity:2.7,ambient:.28,sky:.20,fill:.20};
+}
+function applyLighting(s,w){
+ if(s.litWorld===w)return;
+ const light=w.start.lighting;s.litWorld=w;
+ s.sun.position.fromArray(light.sun);s.sun.intensity=light.intensity;
+ s.ambient.intensity=light.ambient;s.skyFill.intensity=light.sky;s.earthFill.intensity=light.fill;
+ s.sunDir.copy(s.sun.position).sub(s.sun.target.position).normalize();
+ s.sunDisc.position.copy(s.sunDir).multiplyScalar(2600);
+ s.sun.target.updateMatrixWorld(true);s.renderer.shadowMap.needsUpdate=true;
+}
+function buildApproachGuides(){
+ const group=new THREE.Group();group.name='Approach axis guides';
+ // An unlit screen-space edge and soft halo remain visible at long range.
+ // Drawing a quad avoids WebGL's one-pixel line-width restriction in both eyes.
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,extensions:{derivatives:true},
+  vertexShader:'varying vec2 gateUv; void main(){gateUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:`varying vec2 gateUv;
+   void main(){
+    float edge=max(abs(gateUv.x-.5),abs(gateUv.y-.5))-.25;
+    float pixels=abs(edge)/max(fwidth(edge),.000001);
+    float core=1.0-smoothstep(.45,1.05,pixels);
+    float halo=exp(-pixels*pixels/7.0);
+    float alpha=.76*core+.16*halo;
+    if(alpha<.005)discard;
+    gl_FragColor=vec4(1.0,.18,.12,alpha);
+   }`});
+ const geometry=new THREE.PlaneGeometry(2.6,2.6);
+ for(const gap of [2,5,10,20,40,80]){const gate=new THREE.Mesh(geometry,material);gate.position.z=PORT.z+gap;gate.userData.gap=gap;group.add(gate);}
+ return group;
+}
 const APPROACHES={
  1:{name:'Short approach',range:[20,45],offset:[2.5,2],angle:[4,4,5],drift:.025,closing:[.02,.07],spin:.10},
  2:{name:'Long approach',range:[80,160],offset:[9,7],angle:[10,10,12],drift:.05,closing:[.04,.12],spin:.20},
@@ -3864,7 +3899,7 @@ function randomStart(preset,rng=Math.random){
  return{gap:between(...cfg.range),x:symmetric(cfg.offset[0]),y:symmetric(cfg.offset[1]),
   angles:cfg.angle.map(symmetric),velocity:[symmetric(cfg.drift),symmetric(cfg.drift),-between(...cfg.closing)],
   spin:[symmetric(cfg.spin)*DEG,symmetric(cfg.spin)*DEG,symmetric(cfg.spin)*DEG],
-  theme:'EARTH'};
+  theme:'EARTH',lighting:randomLighting(rng)};
 }
 class DockingWorld{
  constructor(preset=1,rng=Math.random){
@@ -3962,7 +3997,7 @@ class DockingScene{
   this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(55,1,.035,9000);this.loader=new THREE.TextureLoader();this.texturePromises=[];
   this._buildEnv();this.earth.scale.setScalar(460);this.earth.position.set(-300,-560,-760);this.sun.position.set(-50,65,80);this.sun.target.position.set(0,0,-15);this.scene.add(this.sun.target);
   this.sun.shadow.camera.left=-75;this.sun.shadow.camera.right=75;this.sun.shadow.camera.top=75;this.sun.shadow.camera.bottom=-75;this.sun.shadow.camera.far=300;this.sun.shadow.bias=-.0001;
-  this.scene.add(new THREE.HemisphereLight(0x7799bb,0x222233,.8));
+  this.earthFill=new THREE.HemisphereLight(0x7799bb,0x222233,.8);this.scene.add(this.earthFill);
   setupQuestScene(this);
   this.resize();addEventListener('resize',()=>this.resize());
  }
@@ -3986,10 +4021,10 @@ class DockingScene{
     sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=1;sun.shadow.camera.far=200;
     sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;
     this.scene.add(sun);this.sun=sun;
-    this.scene.add(new THREE.AmbientLight(0x223344,0.45));
-    this.scene.add(new THREE.HemisphereLight(0x335577,0x080808,0.35));
+    this.ambient=new THREE.AmbientLight(0x223344,0.45);this.scene.add(this.ambient);
+    this.skyFill=new THREE.HemisphereLight(0x335577,0x080808,0.35);this.scene.add(this.skyFill);
     const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(60,24,24),new THREE.MeshBasicMaterial({color:0xfff2d8}));
-    sunMesh.position.copy(this.sunDir.clone().multiplyScalar(2600));this.scene.add(sunMesh);
+    sunMesh.position.copy(this.sunDir.clone().multiplyScalar(2600));this.scene.add(sunMesh);this.sunDisc=sunMesh;
     // planetary bodies with real textures
     this.earth=new THREE.Mesh(new THREE.SphereGeometry(1,48,48),
       new THREE.MeshStandardMaterial({map:this._tex(TEX.earth,true),roughness:0.95,metalness:0.0}));
@@ -4020,13 +4055,8 @@ class DockingScene{
   for(const [x,y,w,h]of[[0,.90,.05,.27],[0,-.90,.05,.27],[.90,0,.27,.05],[-.90,0,.27,.05]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,0);m.userData.noCollision=true;mark.add(m);}this.station.add(mark);
   this.contacts=new StationContact(this.station);
   // Nonphysical approach aids. The narrow inner circle shows the actual
-  // 20 cm capture tolerance; the larger cyan gates mark the approach axis.
-  this.approachGuides=new THREE.Group();this.approachGuides.name='Approach axis guides';
-  this.guideMaterial=new THREE.LineBasicMaterial({color:0x6cd6ff,transparent:true,opacity:.4,depthWrite:false});
-  for(const gap of [2,5,10,20,40,80]){
-   const points=[[-.65,-.65],[.65,-.65],[.65,.65],[-.65,.65]].map(([x,y])=>V(x,y,PORT.z+gap));
-   const gate=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points),this.guideMaterial);gate.userData.gap=gap;this.approachGuides.add(gate);
-  }
+  // 20 cm capture tolerance; red glowing gates mark the approach axis.
+  this.approachGuides=buildApproachGuides();
   const circle=Array.from({length:64},(_,i)=>V(Math.cos(i/64*TAU)*LIMIT.lateral,Math.sin(i/64*TAU)*LIMIT.lateral,PORT.z+.02));
   this.captureMaterial=new THREE.LineBasicMaterial({color:0xffbd70,depthWrite:false});
   this.captureGuide=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle),this.captureMaterial);this.approachGuides.add(this.captureGuide);this.scene.add(this.approachGuides);
@@ -4034,6 +4064,7 @@ class DockingScene{
  }
  resize(){this.renderer.setSize(innerWidth,innerHeight,false);this.cam.aspect=innerWidth/innerHeight;this.cam.updateProjectionMatrix();const cv=$('reticle'),d=Math.min(devicePixelRatio,2);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.getContext('2d').setTransform(d,0,0,d,0,0);}
  sync(w,dt){
+  applyLighting(this,w);
   this.bodyRig.position.copy(w.nose());this.bodyRig.quaternion.copy(w.chaser.quat);
   if(!this.renderer.xr.isPresenting){this.seatRig.position.set(0,0,0);this.seatRig.quaternion.identity();this.cam.position.set(0,0,0);this.cam.quaternion.identity();}
   this.bodyRig.updateMatrixWorld(true);
@@ -4142,8 +4173,12 @@ async function detectQuestVR(){
 }
 function setRenderingMode(s,vr,force=false){
  if(s.currentVRQuality===vr&&!force)return;s.currentVRQuality=vr;
- s.renderer.shadowMap.enabled=!vr;s.sun.castShadow=!vr;
- if(s.station)s.station.traverse(o=>{if(o.isMesh){o.castShadow=!vr;o.receiveShadow=!vr;if(o.material)o.material.needsUpdate=true;}});
+ // The station and Sun are fixed during an approach. Cache the self-shadow
+ // map instead of rendering it every frame; retain a smaller map in VR.
+ s.renderer.shadowMap.enabled=true;s.renderer.shadowMap.autoUpdate=false;s.renderer.shadowMap.needsUpdate=true;s.sun.castShadow=true;
+ const size=vr?1024:2048,shadow=s.sun.shadow;
+ if(shadow.mapSize.x!==size){if(shadow.map)shadow.map.dispose();shadow.map=null;shadow.mapSize.set(size,size);}
+ if(s.station)s.station.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.needsUpdate=true;}});
 }
 async function enterQuestVR(){
  if(!ready||!questCanVR||!navigator.xr||!window.isSecureContext)return;
@@ -4220,13 +4255,13 @@ class VRHUD extends THREE.Mesh{
   text('RANGE',800,805,24);text(Math.hypot(m.x,m.y,m.gap).toFixed(2)+' m',800,850,34,green);
   text('CLOSING RATE',1248,805,24);text(fmt(m.closing,3)+' m/s',1248,850,34,m.gap<10&&m.closing>.1?'#ffb36b':blue);
   text('DRIFT X '+fmt(m.v.x,3)+'  Y '+fmt(m.v.y,3)+' m/s',cx,745,22,blue);
-  text('TUMBLE / ISS',76,62,32,'#d7e8f2','left');text('SEATED DOCKING · EARTH',76,101,21,'#89a6ba','left');text(currentState.toUpperCase(),1970,62,28,blue,'right');text('MET '+Math.floor(w.met/60)+':'+String(Math.floor(w.met%60)).padStart(2,'0'),1970,101,23,'#a5bac7','right');
+  text('TUMBLE / ISS',76,62,32,'#d7e8f2','left');text('EARTH · '+w.start.lighting.label,76,101,21,'#89a6ba','left');text(currentState.toUpperCase(),1970,62,28,blue,'right');text('MET '+Math.floor(w.met/60)+':'+String(Math.floor(w.met%60)).padStart(2,'0'),1970,101,23,'#a5bac7','right');
   const local=PORT.clone().sub(w.nose()).applyQuaternion(c.quat.clone().conjugate());if(local.z>=0)text('PORT BEHIND · TURN TO REACQUIRE',cx,455,25,green);
   text(questStatus,cx,137,22,'#9bc9e0');
   box(58,190,470,485,'rgba(2,10,17,.9)','#658596');
   text(g.ready?'READY FOR CONTACT':'NOT READY FOR CONTACT',82,222,25,g.ready?green:amber,'left');
   g.checks.forEach((check,i)=>{text((check.ok?'PASS':'ADJUST')+' · '+check.label+' '+check.value,82,270+i*63,23,check.ok?green:amber,'left');text(check.limit,82,296+i*63,19,'#adc7d8','left');});
-  text('CYAN GATES: AXIS · SMALL CIRCLE: CAPTURE',82,612,18,blue,'left');
+  text('RED GLOW: AXIS · SMALL CIRCLE: CAPTURE',82,612,18,blue,'left');
   text('ALL FIVE CHECKS MUST BE GREEN AT CONTACT',82,646,18,'#bed5e2','left');
   text(now<cutoffUntil?'VELOCITY ZEROED · FLIGHT ACTIVE':g.cue,cx,174,21,now<cutoffUntil?blue:g.ready?green:amber);
   const pad=(x,y,width,height,label,on,shape='round')=>{
@@ -4247,7 +4282,7 @@ class VRHUD extends THREE.Mesh{
   if(currentState!=='running'){
    box(410,340,1228,620,'rgba(3,12,21,.94)','#4e7b94');
    text(currentState==='ended'?(w.result?.ok?'DOCKING CONFIRMED':'APPROACH TERMINATED'):currentState==='brief'?'SEATED ISS DOCKING':'APPROACH PAUSED',cx,401,40,'#dceef8');
-   text(APPROACHES[w.preset].name+' · '+w.start.gap.toFixed(1)+' m · randomized',cx,460,28,green);
+   text(APPROACHES[w.preset].name+' · '+w.start.gap.toFixed(1)+' m · '+w.start.lighting.label,cx,460,28,green);
    const failures=(w.result?.checks||[]).filter(check=>!check.ok);
    const lines=currentState==='ended'?[w.result?.reason||'Approach finished.',...failures.map(check=>check.label+': '+check.value+' / '+check.limit),'A: NEW APPROACH   X: NEXT SCENARIO']:['LEFT STICK: translate up / down / left / right','LEFT TRIGGER / GRIP: forward / backward','RIGHT STICK: pitch / yaw','RIGHT TRIGGER / GRIP: roll clockwise / counterclockwise','A: START / RESUME    B: FINE    X: NEXT SCENARIO','Right stick click: recenter your seated view'];
    lines.forEach((t,i)=>text(t,cx,530+i*51,25,i===4?blue:'#bed5e2'));text(questStatus,cx,878,23,'#87c7e6');
@@ -4269,7 +4304,7 @@ function card(title,body,foot){$('card').innerHTML='<div class="eyebrow">TUMBLE 
 function briefing(){
  questControls.disarm();state='brief';overlayKind='brief';clearInput();
  const cfg=APPROACHES[world.preset];
- card('Manual ISS docking.',`<p>Dock with the forward PMA-2 training collar. Motion persists after you release a key; use opposite thrust to brake.</p><div class="keys"><div><span>Pitch / yaw</span><kbd>↑ ↓ / ← →</kbd></div><div><span>Roll left / right</span><kbd>⌘ ← / →</kbd></div><div><span>Translate up / down</span><kbd>Shift ↑ / ↓</kbd></div><div><span>Translate left / right</span><kbd>Shift ← / →</kbd></div><div><span>Forward / backward</span><kbd>Shift + ⌘ ↑ / ↓</kbd></div><div><span>Stop / fine / damp spin</span><kbd>Space / F / hold Z</kbd></div></div><p class="start-info">${cfg.name} · ${world.start.gap.toFixed(1)} m · randomized approach · Earth</p><div class="scenario-buttons"><button data-preset="1">1 · Short</button><button data-preset="2">2 · Long</button><button data-preset="3">3 · Final</button></div><button class="browser-start" data-start-browser>START IN BROWSER</button>${questCanVR?'<p class="vr-offer">VR is available. Choose ENTER VR above for seated play with both Touch controllers, then press A to start.</p>':''}<small>Space instantly stops all motion in place as a training assist. H opens help; Esc pauses; R generates another approach.</small>`,'ENTER · START &nbsp; 1 / 2 / 3 · CHOOSE APPROACH');
+ card('Manual ISS docking.',`<p>Dock with the forward PMA-2 training collar. Motion persists after you release a key; use opposite thrust to brake.</p><div class="keys"><div><span>Pitch / yaw</span><kbd>↑ ↓ / ← →</kbd></div><div><span>Roll left / right</span><kbd>⌘ ← / →</kbd></div><div><span>Translate up / down</span><kbd>Shift ↑ / ↓</kbd></div><div><span>Translate left / right</span><kbd>Shift ← / →</kbd></div><div><span>Forward / backward</span><kbd>Shift + ⌘ ↑ / ↓</kbd></div><div><span>Stop / fine / damp spin</span><kbd>Space / F / hold Z</kbd></div></div><p class="start-info">${cfg.name} · ${world.start.gap.toFixed(1)} m · randomized approach · Earth · ${world.start.lighting.label}</p><div class="scenario-buttons"><button data-preset="1">1 · Short</button><button data-preset="2">2 · Long</button><button data-preset="3">3 · Final</button></div><button class="browser-start" data-start-browser>START IN BROWSER</button>${questCanVR?'<p class="vr-offer">VR is available. Choose ENTER VR above for seated play with both Touch controllers, then press A to start.</p>':''}<small>Space instantly stops all motion in place as a training assist. H opens help; Esc pauses; R generates another approach.</small>`,'ENTER · START &nbsp; 1 / 2 / 3 · CHOOSE APPROACH');
  $('message').textContent='MANUAL DOCKING · EARTH · '+(questCanVR?'BROWSER + OPTIONAL VR':'KEYBOARD CONTROL');
 }
 
@@ -4330,7 +4365,7 @@ function telemetry(){
  const color=(id,ok)=>$(id).style.color=ok?'#8dff59':'#ffbd70';
  color('dx',g.checks[0].ok);color('dy',g.checks[0].ok);
  for(const axis of ['pitch','yaw','roll'])color(axis,Math.abs(m[axis])<=LIMIT.angle);
- $('world-name').textContent='EARTH · ORBITAL APPROACH';
+ $('world-name').textContent='EARTH · '+world.start.lighting.label;
  $('cutoff-button').disabled=state!=='running'&&state!=='paused';
  $('cutoff-button').classList.toggle('active',performance.now()<cutoffUntil);
  $('closing').style.color=m.gap<10&&m.closing>.1?'#ffbb61':'';
@@ -4382,7 +4417,7 @@ async function boot(){try{
  scene.renderer.setAnimationLoop(tick);detectQuestVR().then(()=>{if(state==='brief')briefing();});
 }catch(e){console.error(e);state='error';card('Unable to start.',`<p>${String(e.message).replace(/[<>&]/g,'')}</p><p>A modern desktop or Quest browser with WebGL and gzip decompression is required. The VR session needs an HTTPS website.</p>`,'RELOAD AFTER ENABLING WEBGL');}}
 // Read-only inspection plus classes are exposed for reproducible verification.
-window.TUMBLE={captureChecks,dockingGuidance,detectQuestVR,setRenderingMode,readQuestInput,radialDeadzone,QuestInputState,seatCalibration,batchStaticISS,VRHUD,commands,randomStart,APPROACHES,THEMES,DockingWorld,StationContact,RigidBody3D,LIMIT,PORT,NOSE,get world(){return world},get scene(){return scene},get state(){return state},get ready(){return ready},get questStatus(){return questStatus}};
+window.TUMBLE={randomLighting,applyLighting,buildApproachGuides,captureChecks,dockingGuidance,detectQuestVR,setRenderingMode,readQuestInput,radialDeadzone,QuestInputState,seatCalibration,batchStaticISS,VRHUD,commands,randomStart,APPROACHES,THEMES,DockingWorld,StationContact,RigidBody3D,LIMIT,PORT,NOSE,get world(){return world},get scene(){return scene},get state(){return state},get ready(){return ready},get questStatus(){return questStatus}};
 boot();
 </script>
 </body></html>

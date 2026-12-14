@@ -86,7 +86,7 @@ If Enter VR does not appear on the headset, check that you opened the **Pages HT
 
 ## Docking guidance
 
-The capture checklist at the upper left is shared by desktop and VR. Amber means adjust; green means within the contact limit. The target diamond and small capture circle turn green when all five checks pass. Cyan square gates mark the station approach axis; they are visual guides without collision surfaces.
+The capture checklist at the upper left is shared by desktop and VR. Amber means adjust; green means within the contact limit. The target diamond and small capture circle turn green when all five checks pass. Red square gates with a restrained glow mark the station approach axis; they are visual guides without collision surfaces.
 
 | Check | Required at contact |
 |---|---|
@@ -106,15 +106,15 @@ Spacebar instantly sets linear and angular velocity to zero without moving the s
 - **Long:** randomized start at 80–160 m with larger errors.
 - **Final:** randomized start at 6–12 m with smaller errors.
 
-Offsets, attitude, drift, and spin vary within each category. The original photographic Earth and cloud images are retained. No procedural planetary themes are used.
+Offsets, attitude, drift, and spin vary within each category. Every difficulty independently draws lighting: 55% daylight, 25% grazing side light, and 20% backlit. Side/backlit starts use reduced fill light and stronger station self-shadowing. Lighting is fixed for the approach and rerolls with a new approach; it is identified in the briefing and HUD. The visible Sun follows the illumination direction. The original photographic Earth and cloud images are retained.
 
 The nonlinear rigid-body integration, mass/inertia, force/torque authority, 120 Hz physics steps, RCS budget, capture limits, and contact logic are shared by both modes. The static ISS render geometry is batched by material, reducing 343 mesh parts to 40 render batches while preserving its triangles, UVs, scale, and bounds. Collision geometry is built before batching.
 
-Desktop mode enables dynamic shadows. VR disables those shadows and uses an 85% XR framebuffer scale to reduce rendering load. Rendering still needs measurement on real hardware.
+Station self-shadows are cached because the station and light remain fixed during an approach. The shadow map refreshes for new approaches and rendering-mode changes: 2048 pixels on desktop, 1024 in VR. VR keeps an 85% XR framebuffer scale. Headset performance still needs measurement on real hardware.
 
 ## Verification and limitations
 
-111 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, unchanged force integration, real station/collar capture and collision cases, and Spacebar stop behavior.
+137 automated JavaScript/data checks passed. They cover controller and keyboard integration points, analog/dead-zone behavior, arming, stop/pause/resume, recenter transforms, tracking/focus interruption handling, capability detection, session lifecycle, rendering-mode changes, original Earth/cloud bytes, unchanged force integration, real station/collar capture and collision cases, Spacebar stop behavior, repeatable lighting across all difficulties, cached shadow invalidation, and guide geometry.
 
 The automated tests used Node with mocked DOM/WebXR objects. The published HTTPS site was also opened in a live desktop browser: the detailed ISS and photographic Earth rendered, flight responded to arrow input, and Spacebar zeroed the displayed motion. Physical Quest 2 readability, stereo rendering, controller tracking, frame rate, permissions, and comfort remain unverified. See `VERIFICATION.txt` for the check list.
 
